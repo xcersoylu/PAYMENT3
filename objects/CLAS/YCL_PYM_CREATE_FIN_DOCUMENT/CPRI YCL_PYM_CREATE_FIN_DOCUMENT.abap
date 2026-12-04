@@ -8,7 +8,7 @@
               supplier                    TYPE i_journalentryitem-supplier,
               profitcenter                TYPE i_journalentryitem-profitcenter,
               amountintransactioncurrency TYPE i_journalentryitem-amountintransactioncurrency,
-              glaccount                   type hkont,
+              glaccount                   TYPE hkont,
               bsegline                    TYPE abap_bool,
             END OF ty_profitcenter,
             tt_profitcenter TYPE TABLE OF ty_profitcenter WITH EMPTY KEY.
@@ -25,3 +25,6 @@
     METHODS create_clearing_document IMPORTING is_item               TYPE ypym_s_payment_save_doc_item
                                      EXPORTING ev_accountingdocument TYPE belnr_d
                                                ev_fiscalyear         TYPE gjahr.
+    METHODS create_clearing_document_multi IMPORTING it_item               TYPE ypym_tt_payment_save_doc_item
+                                           EXPORTING ev_accountingdocument TYPE belnr_d
+                                                     ev_fiscalyear         TYPE gjahr.
