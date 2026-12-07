@@ -10,7 +10,8 @@
               glaccount                   TYPE hkont,
               bsegline                    TYPE abap_bool,
             END OF ty_profitcenter,
-            tt_profitcenter TYPE TABLE OF ty_profitcenter WITH EMPTY KEY.
+            tt_profitcenter      TYPE TABLE OF ty_profitcenter WITH EMPTY KEY,
+            tt_profitcenter_coll TYPE TABLE OF ty_profitcenter.
     CONSTANTS mc_error          TYPE messagetyp VALUE 'E'.
     DATA: ms_request              TYPE ypym_s_create_fin_document_req,
           ms_response             TYPE ypym_s_create_fin_document_res,
@@ -18,7 +19,7 @@
           mc_content_type         TYPE string VALUE 'text/json',
           mv_profit_center        TYPE ypym_t_parameter-value,
           mt_profitcenter         TYPE tt_profitcenter,
-          mt_profitcenter_coll    TYPE tt_profitcenter,
+          mt_profitcenter_coll    TYPE tt_profitcenter_coll,
           mv_clearingdocumenttype TYPE blart,
           mv_paymentdocumenttype  TYPE blart.
 *          mt_clearing_document TYPE tt_clearing_document.

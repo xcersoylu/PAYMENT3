@@ -8,7 +8,7 @@
     DATA lt_aparitems TYPE ypym_journal_entry_cleari_tab3.
     DATA ls_partial TYPE ypym_amount.
     DATA ls_local_time_info TYPE ty_local_time_info.
-
+    DATA lv_referencedocumentitem TYPE ypym_journal_entry_clearing_r5-reference_document_item.
     TRY.
         DATA(destination) = cl_soap_destination_provider=>create_by_comm_arrangement(
           comm_scenario  = 'YCS_PYM_CLEARING' "VALUE #( lt_parameters[ parameter_key = 'COMM_SCENARIO' ]-parameter_value OPTIONAL )
@@ -24,15 +24,17 @@
           CATCH cx_abap_context_info_error.
         ENDTRY.
         DATA(ls_item) = VALUE #( it_item[ 1 ] OPTIONAL ).
-
+        lv_referencedocumentitem = 0.
         LOOP AT it_item INTO DATA(ls_item_clearing).
+          lv_referencedocumentitem += 1.
           CLEAR ls_partial.
           IF ls_item_clearing-paymentamount <> ls_item_clearing-absoluteamountintransaccrcy.
             ls_partial =  VALUE #( currency_code = ls_item_clearing-transactioncurrency
                                    content = ls_item_clearing-absoluteamountintransaccrcy - ls_item_clearing-paymentamount ).
           ENDIF.
           IF ls_partial IS INITIAL.
-            APPEND VALUE #( company_code = ls_item_clearing-companycode
+            APPEND VALUE #( reference_document_item = lv_referencedocumentitem
+                            company_code = ls_item_clearing-companycode
                             account_type = 'K'
                             aparaccount  = ls_item_clearing-supplier
                             fiscal_year  = ls_item_clearing-documentdate(4)
@@ -40,7 +42,8 @@
                             accounting_document_item = ls_item_clearing-accountingdocumentitem
                        ) TO lt_aparitems.
           ELSE.
-            APPEND VALUE #( company_code = ls_item_clearing-companycode
+            APPEND VALUE #( reference_document_item = lv_referencedocumentitem
+                            company_code = ls_item_clearing-companycode
                             account_type = 'K'
                             aparaccount  = ls_item_clearing-supplier
                             fiscal_year  = ls_item_clearing-documentdate(4)
@@ -51,13 +54,25 @@
           ENDIF.
         ENDLOOP.
 
-        APPEND VALUE #( company_code = ls_item-companycode
-                        account_type = 'K'
-                        aparaccount  = ls_item-supplier
-                        fiscal_year  = ls_item-paymentdocumentyear
-                        accounting_document = ls_item-paymentdocument
-                        accounting_document_item = '002' "müşteri kalemi 2. kalem olduğu için
-                       ) TO lt_aparitems.
+*ödeme belgesinin satıcı kalemleri
+          SELECT * FROM i_operationalacctgdocitem WHERE companycode = @ls_item-companycode
+                                                    AND accountingdocument = @ls_item-paymentdocument
+                                                    AND fiscalyear = @ls_item-paymentdocumentyear
+                                                    AND financialaccounttype = 'K'
+                                                    AND supplier = @ls_item-supplier
+           INTO TABLE @DATA(lt_payment_items).
+
+          LOOP AT lt_payment_items INTO DATA(ls_paymentitem).
+            lv_referencedocumentitem += 1.
+            APPEND VALUE #( reference_document_item = lv_referencedocumentitem
+                            company_code = ls_item-companycode
+                            account_type = 'K'
+                            aparaccount  = ls_item-supplier
+                            fiscal_year  = ls_item-paymentdocumentyear
+                            accounting_document = ls_item-paymentdocument
+                            accounting_document_item = ls_paymentitem-accountingdocumentitem
+                           ) TO lt_aparitems.
+          ENDLOOP.
 
         APPEND VALUE #( message_header = VALUE #( id = VALUE #( content = 'PYM_CLEARING' )
                                                                             creation_date_time = ls_local_time_info-timestamp )
