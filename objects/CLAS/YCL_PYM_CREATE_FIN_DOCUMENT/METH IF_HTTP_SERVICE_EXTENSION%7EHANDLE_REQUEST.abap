@@ -167,7 +167,7 @@
               APPEND VALUE #( glaccountlineitem             = lv_glaccountlineitem
                               glaccount                     = ls_member-glaccount
                               documentitemtext              = ls_member-suppliername
-                              profitcenter                  = ls_profitcenter-profitcenter
+                              profitcenter                  = ls_profit_coll-profitcenter
                               _currencyamount = VALUE #( ( currencyrole = '00'
                                                           journalentryitemamount = -1 * abs( ls_profit_coll-amountintransactioncurrency )
                                                           currency = ls_member-transactioncurrency  ) ) ) TO lt_glitem.
@@ -177,7 +177,7 @@
               APPEND VALUE #( glaccountlineitem             = lv_glaccountlineitem
                               supplier                      = ls_member-supplier
                               documentitemtext              = 'Havale'
-                              profitcenter                  = ls_profitcenter-profitcenter
+                              profitcenter                  = ls_profit_coll-profitcenter
                               _currencyamount = VALUE #( ( currencyrole = '00'
                                                          journalentryitemamount = abs( ls_profit_coll-amountintransactioncurrency )
                                                          currency = ls_member-transactioncurrency  ) ) ) TO lt_apitem.
@@ -222,9 +222,9 @@
                   AND companyiban        = ls_group-companyiban
                   AND receiptexplanation = ls_group-receiptexplanation
                   AND paymentdocument IS INITIAL.
-                APPEND <fs_item> TO lt_items_for_clearing.
                 <fs_item>-paymentdocument = lv_paymentdocument.
                 <fs_item>-paymentdocumentyear = lv_paymentdocumentyear.
+                APPEND <fs_item> TO lt_items_for_clearing.
               ENDLOOP.
               create_clearing_document_multi(
                 EXPORTING
