@@ -26,22 +26,28 @@
         DATA(ls_item) = VALUE #( it_item[ 1 ] OPTIONAL ).
         lv_referencedocumentitem = 0.
         LOOP AT it_item INTO DATA(ls_item_clearing).
-          lv_referencedocumentitem += 1.
           CLEAR ls_partial.
           IF ls_item_clearing-paymentamount <> ls_item_clearing-absoluteamountintransaccrcy.
             ls_partial =  VALUE #( currency_code = ls_item_clearing-transactioncurrency
                                    content = ls_item_clearing-absoluteamountintransaccrcy - ls_item_clearing-paymentamount ).
           ENDIF.
           IF ls_partial IS INITIAL.
-            APPEND VALUE #( reference_document_item = lv_referencedocumentitem
-                            company_code = ls_item_clearing-companycode
-                            account_type = 'K'
-                            aparaccount  = ls_item_clearing-supplier
-                            fiscal_year  = ls_item_clearing-documentdate(4)
-                            accounting_document = ls_item_clearing-accountingdocument
-                            accounting_document_item = ls_item_clearing-accountingdocumentitem
-                       ) TO lt_aparitems.
+            LOOP AT mt_profitcenter INTO DATA(ls_profitcenter) WHERE companycode = ls_item_clearing-companycode
+                                                                 AND accountingdocument = ls_item_clearing-accountingdocument
+                                                                 AND fiscalyear = ls_item_clearing-fiscalyear
+                                                                 AND supplier = ls_item_clearing-supplier.
+              lv_referencedocumentitem += 1.
+              APPEND VALUE #( reference_document_item = lv_referencedocumentitem
+                              company_code = ls_item_clearing-companycode
+                              account_type = 'K'
+                              aparaccount  = ls_item_clearing-supplier
+                              fiscal_year  = ls_item_clearing-fiscalyear
+                              accounting_document = ls_profitcenter-accountingdocument "ls_item_clearing-accountingdocument
+                              accounting_document_item = ls_profitcenter-accountingdocumentitem "ls_item_clearing-accountingdocumentitem
+                         ) TO lt_aparitems.
+            ENDLOOP.
           ELSE.
+            lv_referencedocumentitem += 1.
             APPEND VALUE #( reference_document_item = lv_referencedocumentitem
                             company_code = ls_item_clearing-companycode
                             account_type = 'K'
@@ -55,24 +61,24 @@
         ENDLOOP.
 
 *ödeme belgesinin satıcı kalemleri
-          SELECT * FROM i_operationalacctgdocitem WHERE companycode = @ls_item-companycode
-                                                    AND accountingdocument = @ls_item-paymentdocument
-                                                    AND fiscalyear = @ls_item-paymentdocumentyear
-                                                    AND financialaccounttype = 'K'
-                                                    AND supplier = @ls_item-supplier
-           INTO TABLE @DATA(lt_payment_items).
+        SELECT * FROM i_operationalacctgdocitem WHERE companycode = @ls_item-companycode
+                                                  AND accountingdocument = @ls_item-paymentdocument
+                                                  AND fiscalyear = @ls_item-paymentdocumentyear
+                                                  AND financialaccounttype = 'K'
+                                                  AND supplier = @ls_item-supplier
+         INTO TABLE @DATA(lt_payment_items).
 
-          LOOP AT lt_payment_items INTO DATA(ls_paymentitem).
-            lv_referencedocumentitem += 1.
-            APPEND VALUE #( reference_document_item = lv_referencedocumentitem
-                            company_code = ls_item-companycode
-                            account_type = 'K'
-                            aparaccount  = ls_item-supplier
-                            fiscal_year  = ls_item-paymentdocumentyear
-                            accounting_document = ls_item-paymentdocument
-                            accounting_document_item = ls_paymentitem-accountingdocumentitem
-                           ) TO lt_aparitems.
-          ENDLOOP.
+        LOOP AT lt_payment_items INTO DATA(ls_paymentitem).
+          lv_referencedocumentitem += 1.
+          APPEND VALUE #( reference_document_item = lv_referencedocumentitem
+                          company_code = ls_item-companycode
+                          account_type = 'K'
+                          aparaccount  = ls_item-supplier
+                          fiscal_year  = ls_item-paymentdocumentyear
+                          accounting_document = ls_item-paymentdocument
+                          accounting_document_item = ls_paymentitem-accountingdocumentitem
+                         ) TO lt_aparitems.
+        ENDLOOP.
 
         APPEND VALUE #( message_header = VALUE #( id = VALUE #( content = 'PYM_CLEARING' )
                                                                             creation_date_time = ls_local_time_info-timestamp )

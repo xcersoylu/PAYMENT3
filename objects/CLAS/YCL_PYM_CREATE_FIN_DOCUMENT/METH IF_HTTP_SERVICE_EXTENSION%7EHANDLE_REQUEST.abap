@@ -152,15 +152,13 @@
           ELSE.
             CLEAR mt_profitcenter_coll.
             LOOP AT GROUP ls_group INTO ls_member.
-              IF mv_profit_center = abap_true.
-                LOOP AT mt_profitcenter INTO DATA(ls_profitcenter) WHERE companycode = ls_member-companycode
-                                                                     AND accountingdocument = ls_member-accountingdocument
-                                                                     AND accountingdocumentitem = ls_member-accountingdocumentitem
-                                                                     AND fiscalyear = ls_member-fiscalyear.
-                  COLLECT VALUE ty_profitcenter( profitcenter = ls_profitcenter-profitcenter
-                                                 amountintransactioncurrency = ls_profitcenter-amountintransactioncurrency ) INTO mt_profitcenter_coll.
-                ENDLOOP.
-              ENDIF.
+              LOOP AT mt_profitcenter INTO DATA(ls_profitcenter) WHERE companycode = ls_member-companycode
+                                                                   AND accountingdocument = ls_member-accountingdocument
+                                                                   AND accountingdocumentitem = ls_member-accountingdocumentitem
+                                                                   AND fiscalyear = ls_member-fiscalyear.
+                COLLECT VALUE ty_profitcenter( profitcenter = ls_profitcenter-profitcenter
+                                               amountintransactioncurrency = ls_profitcenter-amountintransactioncurrency ) INTO mt_profitcenter_coll.
+              ENDLOOP.
             ENDLOOP.
             lv_glaccountlineitem = '001'.
             LOOP AT mt_profitcenter_coll INTO DATA(ls_profit_coll).
