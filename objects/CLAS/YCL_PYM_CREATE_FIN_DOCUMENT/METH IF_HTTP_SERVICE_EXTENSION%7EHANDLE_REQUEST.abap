@@ -179,8 +179,9 @@
                               documentitemtext              = 'Havale'
                               profitcenter                  = ls_profitcenter-profitcenter
                               _currencyamount = VALUE #( ( currencyrole = '00'
-                                                         journalentryitemamount = abs( ls_profitcenter-amountintransactioncurrency )
+                                                         journalentryitemamount = abs( ls_profit_coll-amountintransactioncurrency )
                                                          currency = ls_member-transactioncurrency  ) ) ) TO lt_apitem.
+              lv_glaccountlineitem += 1.
             ENDLOOP.
           ENDIF.
           <fs_je>-%param = VALUE #( companycode                  = ls_member-companycode
