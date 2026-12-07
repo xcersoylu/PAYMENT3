@@ -43,7 +43,13 @@
     DATA lt_apitem         TYPE TABLE OF ty_apitems.
     DATA lv_glaccountlineitem TYPE n LENGTH 3.
     DATA lv_paymentamount TYPE ypym_e_paymentamount.
+    DATA lv_partial TYPE abap_bool.
     DATA lt_items_for_clearing TYPE ypym_tt_payment_save_doc_item.
+    DATA: lv_distributed_amount TYPE ypym_e_paymentamount,
+          lv_remaining_amount   TYPE ypym_e_paymentamount,
+          lv_amount type ypym_e_paymentamount,
+          lv_profitcenter_count TYPE int2,
+          lv_profitcenter_index TYPE int2.
     DATA(lv_request_body) = request->get_text( ).
     DATA(lv_get_method) = request->get_method( ).
     /ui2/cl_json=>deserialize( EXPORTING json = lv_request_body CHANGING data = ms_request ).
@@ -151,13 +157,49 @@
                                                        currency = ls_member-transactioncurrency  ) ) ) TO lt_apitem.
           ELSE.
             CLEAR mt_profitcenter_coll.
+            CLEAR: lv_partial,
+                   lv_distributed_amount,
+                   lv_profitcenter_index.
             LOOP AT GROUP ls_group INTO ls_member.
+              CLEAR lv_partial.
+              IF ls_member-absoluteamountintransaccrcy <> ls_member-paymentamount. "kısmi ödeme
+                lv_partial = abap_true.
+                DATA(lv_count) = REDUCE i(
+                  INIT count = 0
+                  FOR ls_pc IN mt_profitcenter
+                  WHERE ( companycode = ls_member-companycode
+                      AND accountingdocument = ls_member-accountingdocument
+                      AND accountingdocumentitem = ls_member-accountingdocumentitem
+                      AND fiscalyear = ls_member-fiscalyear )
+                  NEXT count = count + 1 ). "kaç satır olduğu bulunuyor
+              ENDIF.
               LOOP AT mt_profitcenter INTO DATA(ls_profitcenter) WHERE companycode = ls_member-companycode
                                                                    AND accountingdocument = ls_member-accountingdocument
                                                                    AND accountingdocumentitem = ls_member-accountingdocumentitem
                                                                    AND fiscalyear = ls_member-fiscalyear.
-                COLLECT VALUE ty_profitcenter( profitcenter = ls_profitcenter-profitcenter
-                                               amountintransactioncurrency = ls_profitcenter-amountintransactioncurrency ) INTO mt_profitcenter_coll.
+                IF lv_partial = abap_true.
+                  clear lv_amount.
+                  lv_profitcenter_index += 1.
+                  IF lv_profitcenter_index = lv_count. "yuvarlamadan dolayı kalan tutarı son satıra yedir.
+                   lv_amount = ls_member-paymentamount - lv_distributed_amount.
+
+                  ELSE.
+                    "Oranlı dağıtım
+                    lv_amount = ls_member-paymentamount *
+                      ( ls_profitcenter-amountintransactioncurrency /
+                        ls_member-absoluteamountintransaccrcy ).
+
+                    lv_distributed_amount += lv_amount.
+
+                  ENDIF.
+
+                  COLLECT VALUE ty_profitcenter( profitcenter = ls_profitcenter-profitcenter
+                                                 amountintransactioncurrency =  lv_amount
+                                               ) INTO mt_profitcenter_coll.
+                ELSE.
+                  COLLECT VALUE ty_profitcenter( profitcenter = ls_profitcenter-profitcenter
+                                                 amountintransactioncurrency = ls_profitcenter-amountintransactioncurrency ) INTO mt_profitcenter_coll.
+                ENDIF.
               ENDLOOP.
             ENDLOOP.
             lv_glaccountlineitem = '001'.
