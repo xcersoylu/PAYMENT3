@@ -47,7 +47,7 @@
     DATA lt_items_for_clearing TYPE ypym_tt_payment_save_doc_item.
     DATA: lv_distributed_amount TYPE ypym_e_paymentamount,
           lv_remaining_amount   TYPE ypym_e_paymentamount,
-          lv_amount type ypym_e_paymentamount,
+          lv_amount             TYPE ypym_e_paymentamount,
           lv_profitcenter_count TYPE int2,
           lv_profitcenter_index TYPE int2.
     DATA(lv_request_body) = request->get_text( ).
@@ -178,10 +178,10 @@
                                                                    AND accountingdocumentitem = ls_member-accountingdocumentitem
                                                                    AND fiscalyear = ls_member-fiscalyear.
                 IF lv_partial = abap_true.
-                  clear lv_amount.
+                  CLEAR lv_amount.
                   lv_profitcenter_index += 1.
                   IF lv_profitcenter_index = lv_count. "yuvarlamadan dolayı kalan tutarı son satıra yedir.
-                   lv_amount = ls_member-paymentamount - lv_distributed_amount.
+                    lv_amount = ls_member-paymentamount - lv_distributed_amount.
 
                   ELSE.
                     "Oranlı dağıtım
@@ -295,7 +295,8 @@
               WHERE supplier = @ls_group-supplier
                 AND supplieriban = @ls_group-supplieriban
                 AND currency = @ls_group-currency
-                AND receiptexplanation = @ls_group-receiptexplanation.
+                AND receiptexplanation = @ls_group-receiptexplanation
+                AND paymentdocument IS INITIAL.
             ELSE.
               ms_response-messages = VALUE #( BASE ms_response-messages FOR wa_commit IN ls_commit_reported-journalentry ( message = wa_commit-%msg->if_message~get_text( ) messagetype = mc_error ) ).
             ENDIF.
