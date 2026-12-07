@@ -3,7 +3,6 @@
               companycode                 TYPE i_journalentryitem-companycode,
               accountingdocument          TYPE i_journalentryitem-accountingdocument,
               accountingdocumentitem      TYPE i_journalentryitem-accountingdocumentitem,
-              ledgergllineitem            TYPE i_journalentryitem-ledgergllineitem,
               fiscalyear                  TYPE i_journalentryitem-fiscalyear,
               supplier                    TYPE i_journalentryitem-supplier,
               profitcenter                TYPE i_journalentryitem-profitcenter,
@@ -19,6 +18,7 @@
           mc_content_type         TYPE string VALUE 'text/json',
           mv_profit_center        TYPE ypym_t_parameter-value,
           mt_profitcenter         TYPE tt_profitcenter,
+          mt_profitcenter_coll    TYPE tt_profitcenter,
           mv_clearingdocumenttype TYPE blart,
           mv_paymentdocumenttype  TYPE blart.
 *          mt_clearing_document TYPE tt_clearing_document.

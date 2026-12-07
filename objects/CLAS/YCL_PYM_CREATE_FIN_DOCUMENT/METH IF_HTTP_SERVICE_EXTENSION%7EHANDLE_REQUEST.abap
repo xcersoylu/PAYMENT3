@@ -42,6 +42,7 @@
     DATA lt_glitem         TYPE TABLE OF ty_glitem.
     DATA lt_apitem         TYPE TABLE OF ty_apitems.
     DATA lv_glaccountlineitem TYPE n LENGTH 3.
+    DATA lv_paymentamount TYPE ypym_e_paymentamount.
     DATA lt_items_for_clearing TYPE ypym_tt_payment_save_doc_item.
     DATA(lv_request_body) = request->get_text( ).
     DATA(lv_get_method) = request->get_method( ).
@@ -110,8 +111,34 @@
            )
          APPENDING CORRESPONDING FIELDS OF TABLE @mt_profitcenter.
       ENDIF.
+*kar merkezi bazında toplanıyor.
+      LOOP AT mt_profitcenter INTO DATA(ls_profitcenter_group) GROUP BY ( companycode            = ls_profitcenter_group-companycode
+                                                                          accountingdocument     = ls_profitcenter_group-accountingdocument
+                                                                          accountingdocumentitem = ls_profitcenter_group-accountingdocumentitem
+                                                                          fiscalyear             = ls_profitcenter_group-fiscalyear
+                                                                          supplier               = ls_profitcenter_group-supplier
+                                                                          profitcenter           = ls_profitcenter_group-profitcenter
+                                                                          glaccount              = ls_profitcenter_group-glaccount
+                                                                          bsegline               = ls_profitcenter_group-bsegline ).
+        CLEAR lv_paymentamount.
+        LOOP AT GROUP ls_profitcenter_group INTO DATA(ls_profit_member).
+          lv_paymentamount += ls_profit_member-amountintransactioncurrency.
+        ENDLOOP.
+        APPEND VALUE #(
+          companycode                 = ls_profitcenter_group-companycode
+          accountingdocument          = ls_profitcenter_group-accountingdocument
+          accountingdocumentitem      = ls_profitcenter_group-accountingdocumentitem
+          fiscalyear                  = ls_profitcenter_group-fiscalyear
+          supplier                    = ls_profitcenter_group-supplier
+          profitcenter                = ls_profitcenter_group-profitcenter
+          glaccount                   = ls_profitcenter_group-glaccount
+          bsegline                    = ls_profitcenter_group-bsegline
+          amountintransactioncurrency = lv_paymentamount
+        ) TO mt_profitcenter_coll.
+
+      ENDLOOP.
 **********************************************************************
-      DATA lv_paymentamount TYPE ypym_e_paymentamount.
+
       LOOP AT ms_request-items INTO DATA(ls_group) GROUP BY ( supplier           = ls_group-supplier
                                                               supplieriban       = ls_group-supplieriban
                                                               currency           = ls_group-currency
@@ -122,6 +149,45 @@
         CLEAR lv_paymentamount.
         LOOP AT GROUP ls_group INTO DATA(ls_member).
           lv_paymentamount += ls_member-paymentamount.
+          IF mv_profit_center = abap_true.
+            lv_glaccountlineitem = '001'.
+            LOOP AT mt_profitcenter INTO DATA(ls_profitcenter) WHERE companycode = ls_member-companycode
+                                                                 AND accountingdocument = ls_member-accountingdocument
+                                                                 AND accountingdocumentitem = ls_member-accountingdocumentitem
+                                                                 AND fiscalyear = ls_member-fiscalyear.
+              APPEND VALUE #( glaccountlineitem             = lv_glaccountlineitem
+                              glaccount                     = ls_member-glaccount
+                              documentitemtext              = ls_member-suppliername
+                              profitcenter                  = ls_profitcenter-profitcenter
+                              _currencyamount = VALUE #( ( currencyrole = '00'
+                                                          journalentryitemamount = -1 * abs( ls_profitcenter-amountintransactioncurrency )
+                                                          currency = ls_member-transactioncurrency  ) ) ) TO lt_glitem.
+              lv_glaccountlineitem += 1.
+            ENDLOOP.
+            LOOP AT mt_profitcenter INTO ls_profitcenter WHERE companycode = ls_member-companycode
+                                                           AND accountingdocument = ls_member-accountingdocument
+                                                           AND fiscalyear = ls_member-fiscalyear
+                                                           AND supplier = ls_member-supplier.
+              IF ls_profitcenter-bsegline IS INITIAL.
+                APPEND VALUE #( glaccountlineitem             = lv_glaccountlineitem
+                                supplier                      = ls_member-supplier
+                                documentitemtext              = 'Havale'
+                                profitcenter                  = ls_profitcenter-profitcenter
+                                _currencyamount = VALUE #( ( currencyrole = '00'
+                                                           journalentryitemamount = abs( ls_profitcenter-amountintransactioncurrency )
+                                                           currency = ls_member-transactioncurrency  ) ) ) TO lt_apitem.
+              ELSE.
+                APPEND VALUE #( glaccountlineitem             = lv_glaccountlineitem
+                                glaccount                     = ls_profitcenter-glaccount
+                                documentitemtext              = ls_member-suppliername
+                                profitcenter                  = ls_profitcenter-profitcenter
+                                _currencyamount = VALUE #( ( currencyrole = '00'
+                                                            journalentryitemamount = abs( ls_profitcenter-amountintransactioncurrency )
+                                                            currency = ls_member-transactioncurrency  ) )          ) TO lt_glitem.
+              ENDIF.
+              lv_glaccountlineitem += 1.
+            ENDLOOP.
+          ENDIF.
         ENDLOOP.
         IF ls_member-paymentdocument IS INITIAL.
           CLEAR : lt_je, lt_glitem , lt_apitem.
@@ -132,19 +198,21 @@
               APPEND VALUE #( message = lx_error->get_longtext(  ) messagetype = mc_error ) TO ms_response-messages.
               CONTINUE.
           ENDTRY.
-          APPEND VALUE #( glaccountlineitem             = |001|
-                          glaccount                     = ls_member-glaccount
-                          documentitemtext              = ls_member-suppliername
-                          _currencyamount = VALUE #( ( currencyrole = '00'
-                                                      journalentryitemamount = -1 * abs( lv_paymentamount )
-                                                      currency = ls_member-currency  ) )          ) TO lt_glitem.
+          IF mv_profit_center IS INITIAL.
+            APPEND VALUE #( glaccountlineitem             = |001|
+                            glaccount                     = ls_member-glaccount
+                            documentitemtext              = ls_member-suppliername
+                            _currencyamount = VALUE #( ( currencyrole = '00'
+                                                        journalentryitemamount = -1 * abs( lv_paymentamount )
+                                                        currency = ls_member-currency  ) )          ) TO lt_glitem.
 
-          APPEND VALUE #( glaccountlineitem             = |002|
-                          supplier                      = ls_member-supplier
-                          documentitemtext              = 'Havale'
-                          _currencyamount = VALUE #( ( currencyrole = '00'
-                                                     journalentryitemamount = abs( lv_paymentamount )
-                                                     currency = ls_member-transactioncurrency  ) ) ) TO lt_apitem.
+            APPEND VALUE #( glaccountlineitem             = |002|
+                            supplier                      = ls_member-supplier
+                            documentitemtext              = 'Havale'
+                            _currencyamount = VALUE #( ( currencyrole = '00'
+                                                       journalentryitemamount = abs( lv_paymentamount )
+                                                       currency = ls_member-transactioncurrency  ) ) ) TO lt_apitem.
+          ENDIF.
           <fs_je>-%param = VALUE #( companycode                  = ls_member-companycode
                                     documentreferenceid          = ls_member-documentreferenceid
                                     createdbyuser                = sy-uname
