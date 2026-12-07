@@ -32,20 +32,16 @@
                                    content = ls_item_clearing-absoluteamountintransaccrcy - ls_item_clearing-paymentamount ).
           ENDIF.
           IF ls_partial IS INITIAL.
-            LOOP AT mt_profitcenter INTO DATA(ls_profitcenter) WHERE companycode = ls_item_clearing-companycode
-                                                                 AND accountingdocument = ls_item_clearing-accountingdocument
-                                                                 AND fiscalyear = ls_item_clearing-fiscalyear
-                                                                 AND supplier = ls_item_clearing-supplier.
-              lv_referencedocumentitem += 1.
-              APPEND VALUE #( reference_document_item = lv_referencedocumentitem
-                              company_code = ls_item_clearing-companycode
-                              account_type = 'K'
-                              aparaccount  = ls_item_clearing-supplier
-                              fiscal_year  = ls_item_clearing-fiscalyear
-                              accounting_document = ls_profitcenter-accountingdocument "ls_item_clearing-accountingdocument
-                              accounting_document_item = ls_profitcenter-accountingdocumentitem "ls_item_clearing-accountingdocumentitem
-                         ) TO lt_aparitems.
-            ENDLOOP.
+            lv_referencedocumentitem += 1.
+            APPEND VALUE #( reference_document_item = lv_referencedocumentitem
+                            company_code = ls_item_clearing-companycode
+                            account_type = 'K'
+                            aparaccount  = ls_item_clearing-supplier
+                            fiscal_year  = ls_item_clearing-fiscalyear
+                            accounting_document = ls_item_clearing-accountingdocument
+                            accounting_document_item = ls_item_clearing-accountingdocumentitem
+                       ) TO lt_aparitems.
+
           ELSE.
             lv_referencedocumentitem += 1.
             APPEND VALUE #( reference_document_item = lv_referencedocumentitem
