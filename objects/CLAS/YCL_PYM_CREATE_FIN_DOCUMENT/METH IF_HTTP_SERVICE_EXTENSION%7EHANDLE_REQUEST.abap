@@ -184,9 +184,9 @@
 
                   ELSE.
                     "Oranlı dağıtım
-                    lv_amount = ls_member-paymentamount *
+                    lv_amount = abs( ls_member-paymentamount *
                       ( ls_profitcenter-amountintransactioncurrency /
-                        ls_member-absoluteamountintransaccrcy ).
+                        ls_member-absoluteamountintransaccrcy ) ).
 
                     lv_distributed_amount += lv_amount.
 
