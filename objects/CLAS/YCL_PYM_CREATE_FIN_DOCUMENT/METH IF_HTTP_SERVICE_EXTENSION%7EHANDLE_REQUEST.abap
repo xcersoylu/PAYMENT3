@@ -157,11 +157,10 @@
                                                        currency = ls_member-transactioncurrency  ) ) ) TO lt_apitem.
           ELSE.
             CLEAR mt_profitcenter_coll.
+            LOOP AT GROUP ls_group INTO ls_member.
             CLEAR: lv_partial,
                    lv_distributed_amount,
                    lv_profitcenter_index.
-            LOOP AT GROUP ls_group INTO ls_member.
-              CLEAR lv_partial.
               IF ls_member-absoluteamountintransaccrcy <> ls_member-paymentamount. "kısmi ödeme
                 lv_partial = abap_true.
                 DATA(lv_count) = REDUCE i(

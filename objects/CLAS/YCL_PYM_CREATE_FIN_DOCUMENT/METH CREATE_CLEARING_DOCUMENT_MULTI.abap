@@ -29,7 +29,7 @@
           CLEAR ls_partial.
           IF ls_item_clearing-paymentamount <> ls_item_clearing-absoluteamountintransaccrcy.
             ls_partial =  VALUE #( currency_code = ls_item_clearing-transactioncurrency
-                                   content = ls_item_clearing-absoluteamountintransaccrcy - ls_item_clearing-paymentamount ).
+                                   content = ls_item_clearing-paymentamount - ls_item_clearing-absoluteamountintransaccrcy ). "eksi gidicek.
           ENDIF.
           IF ls_partial IS INITIAL.
             lv_referencedocumentitem += 1.
