@@ -39,7 +39,11 @@
               r_value = DATA(ls_status)
           ).
           es_http_status = CORRESPONDING #( ls_status ).
-        CATCH cx_http_dest_provider_error cx_web_http_client_error cx_web_message_error.
+        CATCH cx_http_dest_provider_error cx_web_http_client_error cx_web_message_error INTO DATA(lx_error).
+          APPEND VALUE #( messagetype = 'E'
+                            message     = lx_error->get_text( ) ) TO et_messages.
+          es_http_status-code   = 500.
+          es_http_status-reason = 'Internal Server Error'.
       ENDTRY.
     ELSE.
       MESSAGE ID 'YPYM_MESSAGES'
