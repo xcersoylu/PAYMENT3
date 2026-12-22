@@ -94,7 +94,7 @@
              bank~bankbranch       AS supplierbankbranch
       FROM @lt_supplier AS bsik
       INNER JOIN i_businesspartnerbank AS bpbank ON bpbank~businesspartner = bsik~supplier
-                                                and bpbank~BankAccountReferenceText = bsik~currency
+                                                AND bpbank~bankaccountreferencetext = bsik~currency
       INNER JOIN i_bank_2 AS bank ON bank~bankcountry = bpbank~bankcountrykey
                                       AND bank~bankinternalid = bpbank~banknumber
       ORDER BY bsik~supplier
@@ -114,6 +114,32 @@
         ENDLOOP.
       ENDIF.
     ENDIF.
+*default metin var mı ?
+    SELECT * FROM ypym_t_parameter WHERE parametername = 'SUPPLIER' INTO TABLE @DATA(lt_supplier_parameters).
+    IF sy-subrc = 0.
+      DATA(lv_paymentexplanation) = VALUE #( lt_supplier_parameters[ parameterkey = 'PAYMENTEXPLANATION' ]-value OPTIONAL ).
+      DATA(lv_receiptexplanation) = VALUE #( lt_supplier_parameters[ parameterkey = 'RECEIPTEXPLANATION' ]-value OPTIONAL ).
+      IF lv_paymentexplanation IS NOT INITIAL OR lv_receiptexplanation IS NOT INITIAL.
+        LOOP AT ms_response-data ASSIGNING <ls_data>.
+          IF <ls_data>-paymentexplanation IS INITIAL.
+            <ls_data>-paymentexplanation =
+              set_default_text(
+                iv_template = CONV #( lv_paymentexplanation )
+                is_data     = <ls_data>
+              ).
+          ENDIF.
+
+          IF <ls_data>-receiptexplanation IS INITIAL.
+            <ls_data>-receiptexplanation =
+              set_default_text(
+                iv_template = CONV #( lv_receiptexplanation )
+                is_data     = <ls_data>
+              ).
+          ENDIF.
+        ENDLOOP.
+      ENDIF.
+    ENDIF.
+
     DATA(lv_response_body) = /ui2/cl_json=>serialize( EXPORTING data = ms_response ).
     response->set_text( lv_response_body ).
     response->set_header_field( i_name = mc_header_content i_value = mc_content_type ).

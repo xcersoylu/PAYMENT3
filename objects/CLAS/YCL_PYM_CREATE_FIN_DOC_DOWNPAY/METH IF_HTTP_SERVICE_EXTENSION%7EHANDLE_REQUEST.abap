@@ -18,6 +18,7 @@
               costcenter                    TYPE kostl,
               orderid                       TYPE aufnr,
               documentitemtext              TYPE sgtxt,
+              profitcenter                  TYPE prctr,
               specialglcode                 TYPE ypym_e_umskz,
               taxcode                       TYPE mwskz,
               _currencyamount               TYPE tt_currencyamount,
@@ -38,6 +39,12 @@
               specialglcode                 TYPE ypym_e_umskz,
               _currencyamount               TYPE tt_currencyamount,
             END OF ty_apitems.
+    TYPES : BEGIN OF ty_local_time_info,
+              timestamp TYPE timestamp,
+              date      TYPE d,
+              time      TYPE t,
+            END OF ty_local_time_info.
+    DATA ls_local_time_info TYPE ty_local_time_info.
     DATA lt_je             TYPE TABLE FOR ACTION IMPORT i_journalentrytp~post.
     DATA lt_glitem         TYPE TABLE OF ty_glitem.
     DATA lt_apitem         TYPE TABLE OF ty_apitems.
@@ -55,8 +62,27 @@
       SELECT SINGLE value FROM ypym_t_parameter WHERE parametername = 'DOWNPAY'
                                                   AND parameterkey = 'PAYMENT_DOCUMENT_TYPE'
       INTO @mv_paymentdocumenttype.
+      SELECT SINGLE value FROM ypym_t_parameter WHERE parametername = 'ACCOUNTING_DOCUMENT'
+                                                 AND parameterkey = 'PROFIT_CENTER'
+      INTO @mv_profit_center.
+
+      GET TIME STAMP FIELD DATA(lv_ts).
+      TRY.
+          DATA(lv_tz) = cl_abap_context_info=>get_user_time_zone(  ) .
+          CONVERT TIME STAMP lv_ts TIME ZONE lv_tz INTO DATE ls_local_time_info-date TIME ls_local_time_info-time.
+          CONVERT DATE ls_local_time_info-date TIME ls_local_time_info-time INTO TIME STAMP ls_local_time_info-timestamp TIME ZONE 'UTC'.
+        CATCH cx_abap_context_info_error.
+      ENDTRY.
+
       LOOP AT ms_request-items ASSIGNING FIELD-SYMBOL(<ls_item>).
         IF <ls_item>-paymentdocument IS INITIAL.
+          IF mv_profit_center = abap_true.
+            SELECT SINGLE profitcenter
+              FROM i_purordaccountassignmentapi01
+              WHERE purchaseorder     = @<ls_item>-purchaseorder
+                AND purchaseorderitem = @<ls_item>-purchaseorderitem
+              INTO @DATA(lv_prctr).
+          ENDIF.
           APPEND INITIAL LINE TO lt_je ASSIGNING FIELD-SYMBOL(<fs_je>).
           TRY.
               <fs_je>-%cid = to_upper( cl_uuid_factory=>create_system_uuid( )->create_uuid_x16( ) ).
@@ -64,14 +90,17 @@
               APPEND VALUE #( glaccountlineitem             = |001|
                               glaccount                     = <ls_item>-glaccount
                               documentitemtext              = <ls_item>-suppliername
+                              profitcenter                  = COND #( WHEN mv_profit_center IS NOT INITIAL THEN lv_prctr )
                               _currencyamount = VALUE #( ( currencyrole = '00'
                                                           journalentryitemamount = -1 * abs( <ls_item>-paymentamount )
                                                           currency = <ls_item>-currency  ) )          ) TO lt_glitem.
 
               APPEND VALUE #( glaccountlineitem             = |002|
                               supplier                      = <ls_item>-supplier
-                              documentitemtext              = 'Havale'
-*                            specialglcode                 = COND #( WHEN <ls_item>-specialglcode IS INITIAL THEN 'A' ELSE <ls_item>-specialglcode )
+                              documentitemtext              = cond #( when <ls_item>-paymentexplanation is initial then 'Havale'
+                                                                                                                 else <ls_item>-paymentexplanation )
+                               profitcenter                  = COND #( WHEN mv_profit_center IS NOT INITIAL THEN lv_prctr )
+                            specialglcode                 = COND #( WHEN <ls_item>-specialglcode IS INITIAL THEN 'A' ELSE <ls_item>-specialglcode )
                               _currencyamount = VALUE #( ( currencyrole = '00'
                                                          journalentryitemamount = abs( <ls_item>-paymentamount )
                                                          currency = <ls_item>-currency  ) ) ) TO lt_apitem.
@@ -80,11 +109,11 @@
 *                                    documentreferenceid          = <ls_item>-documentreferenceid
                                         createdbyuser                = sy-uname
                                         businesstransactiontype      = 'RFBU'
-                                        accountingdocumenttype       = cond #( when mv_paymentdocumenttype is initial then 'KZ' else mv_paymentdocumenttype )
-                                        documentdate                 = cl_abap_context_info=>get_system_date( )
-                                        postingdate                  = cl_abap_context_info=>get_system_date( )
+                                        accountingdocumenttype       = COND #( WHEN mv_paymentdocumenttype IS INITIAL THEN 'KZ' ELSE mv_paymentdocumenttype )
+                                        documentdate                 = ls_local_time_info-date
+                                        postingdate                  = ls_local_time_info-date
                                         accountingdocumentheadertext = |{ <ls_item>-paymentnumber ALPHA = OUT } satıcı ödeme kaydı|
-                                        taxdeterminationdate         = cl_abap_context_info=>get_system_date( )
+                                        taxdeterminationdate         = ls_local_time_info-date
                                         _apitems                     = VALUE #( FOR wa_apitem  IN lt_apitem  ( CORRESPONDING #( wa_apitem  MAPPING _currencyamount = _currencyamount ) ) )
                                         _glitems                     = VALUE #( FOR wa_glitem  IN lt_glitem  ( CORRESPONDING #( wa_glitem  MAPPING _currencyamount = _currencyamount ) ) )
                                       ).

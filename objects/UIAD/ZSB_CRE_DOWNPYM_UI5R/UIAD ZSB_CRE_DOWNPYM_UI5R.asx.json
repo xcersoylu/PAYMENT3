@@ -33,7 +33,7 @@
     "REFRESH_INTERVALL":0,
     "DISPLAY_NUMBER_UNIT":"",
     "FLAVOR_ID":"",
-    "CHANGED_AT":"+020261010112915",
+    "CHANGED_AT":"+020261217164537",
     "CHANGED_BY":"SAP_CUSTOMER",
     "MASTERLANG":"",
     "ACH_COMPONENT":"",
@@ -131,8 +131,8 @@
     "CRELEASE":"",
     "DELFLAG":"",
     "TRANSLTTXT":"",
-    "CREATED_ON":"2026-10-10",
-    "CHECK_DATE":"2026-10-10",
+    "CREATED_ON":"2026-12-17",
+    "CHECK_DATE":"2026-12-17",
     "CHECK_CFG":""
    }
   ]

@@ -9,7 +9,7 @@
     DATA lt_approvementstatus   TYPE RANGE OF ypym_e_approvementstatus.
     DATA lt_paymentstatus       TYPE RANGE OF ypym_e_paymentstatus.
     DATA lt_bankfilestatus      TYPE RANGE OF ypym_e_bankfilestatus.
-    DATA lt_glaccount           type range of hkont.
+    DATA lt_glaccount           TYPE RANGE OF hkont.
     TRY.
         DATA(lt_filter) = io_request->get_filter( )->get_as_ranges( ).
         LOOP AT lt_filter INTO DATA(ls_filter).
@@ -30,8 +30,8 @@
               lt_paymentstatus = CORRESPONDING #( ls_filter-range ).
             WHEN 'BANKFILESTATUS'.
               lt_bankfilestatus = CORRESPONDING #( ls_filter-range ).
-            when 'GLACCOUNT'.
-              lt_glaccount = corRESPONDING #( ls_filter-range ).
+            WHEN 'GLACCOUNT'.
+              lt_glaccount = CORRESPONDING #( ls_filter-range ).
           ENDCASE.
         ENDLOOP.
       CATCH cx_rap_query_filter_no_range.
@@ -88,6 +88,38 @@
       AND payment~glaccount          IN @lt_glaccount
     INTO CORRESPONDING FIELDS OF TABLE @lt_data.
     IF sy-subrc = 0.
+      DATA(lt_find_clearing) = lt_data.
+      DELETE lt_find_clearing WHERE ( paymentdocument IS NOT INITIAL AND clearingdocument IS NOT INITIAL ) OR paymentdocument IS INITIAL.
+      IF lt_find_clearing IS NOT INITIAL.
+        SELECT jeitem~companycode ,
+               jeitem~accountingdocument,
+               jeitem~fiscalyear,
+               jeitem~clearingjournalentry,
+               jeitem~clearingjournalentryfiscalyear
+          FROM @lt_find_clearing AS itab INNER JOIN i_journalentryitem AS jeitem ON jeitem~companycode = itab~companycode
+                                                                                AND jeitem~accountingdocument = itab~paymentdocument
+                                                                                AND jeitem~fiscalyear = itab~paymentdocumentyear
+                                                                                AND jeitem~sourceledger = '0L'
+                                                                                AND jeitem~ledger = '0L'
+                                                                                AND jeitem~financialaccounttype = 'K'
+                                                                                AND jeitem~clearingjournalentry IS NOT INITIAL
+        ORDER BY jeitem~companycode ,
+               jeitem~accountingdocument,
+               jeitem~fiscalyear
+        INTO TABLE @DATA(lt_clearingdocument).
+        IF sy-subrc = 0.
+          LOOP AT lt_data ASSIGNING FIELD-SYMBOL(<ls_data>) WHERE paymentdocument IS NOT INITIAL
+                                                              AND clearingdocument IS INITIAL.
+            READ TABLE lt_clearingdocument INTO DATA(ls_clearingdocument) WITH KEY companycode = <ls_data>-companycode
+                                                                                   accountingdocument = <ls_data>-paymentdocument
+                                                                                   fiscalyear = <ls_data>-paymentdocumentyear BINARY SEARCH.
+            IF sy-subrc = 0.
+              <ls_data>-clearingdocument = ls_clearingdocument-clearingjournalentry.
+              <ls_data>-clearingdocumentyear = ls_clearingdocument-clearingjournalentryfiscalyear.
+            ENDIF.
+          ENDLOOP.
+        ENDIF.
+      ENDIF.
       DATA(lo_paging) = io_request->get_paging( ).
       DATA(lv_top)  = lo_paging->get_page_size( ).
       DATA(lv_skip) = lo_paging->get_offset( ).

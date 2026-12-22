@@ -71,7 +71,7 @@
           APPEND VALUE #( company_code = is_item-companycode
                           account_type = 'K'
                           aparaccount  = is_item-supplier
-                          fiscal_year  = is_item-documentdate(4)
+                          fiscal_year  = is_item-fiscalyear
                           accounting_document = is_item-accountingdocument
                           accounting_document_item = is_item-accountingdocumentitem
                          ) TO lt_aparitems.

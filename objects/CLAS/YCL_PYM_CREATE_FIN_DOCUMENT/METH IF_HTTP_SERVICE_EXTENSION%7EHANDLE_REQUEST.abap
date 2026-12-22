@@ -38,6 +38,12 @@
               specialglcode                 TYPE ypym_e_umskz,
               _currencyamount               TYPE tt_currencyamount,
             END OF ty_apitems.
+    TYPES : BEGIN OF ty_local_time_info,
+              timestamp TYPE timestamp,
+              date      TYPE d,
+              time      TYPE t,
+            END OF ty_local_time_info.
+    DATA ls_local_time_info TYPE ty_local_time_info.
     DATA lt_je             TYPE TABLE FOR ACTION IMPORT i_journalentrytp~post.
     DATA lt_glitem         TYPE TABLE OF ty_glitem.
     DATA lt_apitem         TYPE TABLE OF ty_apitems.
@@ -118,6 +124,14 @@
          APPENDING CORRESPONDING FIELDS OF TABLE @mt_profitcenter.
       ENDIF.
 
+        GET TIME STAMP FIELD DATA(lv_ts).
+        TRY.
+            DATA(lv_tz) = cl_abap_context_info=>get_user_time_zone(  ) .
+            CONVERT TIME STAMP lv_ts TIME ZONE lv_tz INTO DATE ls_local_time_info-date TIME ls_local_time_info-time.
+            CONVERT DATE ls_local_time_info-date TIME ls_local_time_info-time INTO TIME STAMP ls_local_time_info-timestamp TIME ZONE 'UTC'.
+          CATCH cx_abap_context_info_error.
+        ENDTRY.
+
       LOOP AT ms_request-items INTO DATA(ls_group) GROUP BY ( supplier            = ls_group-supplier
                                                               supplieriban        = ls_group-supplieriban
                                                               currency            = ls_group-currency
@@ -151,7 +165,8 @@
 
             APPEND VALUE #( glaccountlineitem             = |002|
                             supplier                      = ls_member-supplier
-                            documentitemtext              = 'Havale'
+                            documentitemtext              = cond #( when ls_member-paymentexplanation is initial then 'Havale'
+                                                                                                                 else ls_member-paymentexplanation )
                             _currencyamount = VALUE #( ( currencyrole = '00'
                                                        journalentryitemamount = abs( lv_paymentamount )
                                                        currency = ls_member-transactioncurrency  ) ) ) TO lt_apitem.
@@ -197,7 +212,7 @@
                                                ) INTO mt_profitcenter_coll.
                 ELSE.
                   COLLECT VALUE ty_profitcenter( profitcenter = ls_profitcenter-profitcenter
-                                                 amountintransactioncurrency = ls_profitcenter-amountintransactioncurrency ) INTO mt_profitcenter_coll.
+                                                 amountintransactioncurrency = abs( ls_profitcenter-amountintransactioncurrency ) ) INTO mt_profitcenter_coll.
                 ENDIF.
               ENDLOOP.
             ENDLOOP.
@@ -228,10 +243,10 @@
                                     createdbyuser                = sy-uname
                                     businesstransactiontype      = 'RFBU'
                                     accountingdocumenttype       = COND #( WHEN mv_paymentdocumenttype IS INITIAL THEN 'KZ' ELSE mv_paymentdocumenttype )
-                                    documentdate                 = cl_abap_context_info=>get_system_date( )
-                                    postingdate                  = cl_abap_context_info=>get_system_date( )
+                                    documentdate                 = ls_local_time_info-date
+                                    postingdate                  = ls_local_time_info-date
                                     accountingdocumentheadertext = |Satıcı ödeme kaydı|
-                                    taxdeterminationdate         = cl_abap_context_info=>get_system_date( )
+                                    taxdeterminationdate         = ls_local_time_info-date
                                     _apitems                     = VALUE #( FOR wa_apitem  IN lt_apitem  ( CORRESPONDING #( wa_apitem  MAPPING _currencyamount = _currencyamount ) ) )
                                     _glitems                     = VALUE #( FOR wa_glitem  IN lt_glitem  ( CORRESPONDING #( wa_glitem  MAPPING _currencyamount = _currencyamount ) ) )
                                   ).

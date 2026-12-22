@@ -40,7 +40,7 @@
 
 *faturanın satıcı kalemleri
           lv_referencedocumentitem = 0.
-          LOOP AT lt_invoice_customer_items INTO DATA(ls_invoice_supplier_item).
+          LOOP AT lt_invoice_customer_items INTO DATA(ls_invoice_customer_item).
             lv_referencedocumentitem += 1.
             APPEND VALUE #( reference_document_item = lv_referencedocumentitem
                             company_code = is_item-companycode
@@ -48,7 +48,7 @@
                             aparaccount  = is_item-customer
                             fiscal_year  = is_item-fiscalyear
                             accounting_document = is_item-accountingdocument
-                            accounting_document_item = ls_invoice_supplier_item-accountingdocumentitem
+                            accounting_document_item = ls_invoice_customer_item-accountingdocumentitem
                            ) TO lt_aparitems.
           ENDLOOP.
 *ödeme belgesinin satıcı kalemleri

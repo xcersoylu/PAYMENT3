@@ -48,7 +48,7 @@
                             company_code = ls_item_clearing-companycode
                             account_type = 'K'
                             aparaccount  = ls_item_clearing-supplier
-                            fiscal_year  = ls_item_clearing-documentdate(4)
+                            fiscal_year  = ls_item_clearing-fiscalyear
                             accounting_document = ls_item_clearing-accountingdocument
                             accounting_document_item = ls_item_clearing-accountingdocumentitem
                             other_deduction_amount_in_dsp = ls_partial
