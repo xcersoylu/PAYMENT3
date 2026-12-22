@@ -97,7 +97,7 @@
 
           DATA(lv_print_date) = |{ ls_local_time_info-date+6(2) }.{ ls_local_time_info-date+4(2) }.{ ls_local_time_info-date(4) }|.
 
-          SELECT SINGLE bankbranch FROM i_bank_2 WHERE bankinternalid = @lv_bankinternalid INTO @lv_bankbranch.
+          SELECT SINGLE * FROM i_bank_2 WHERE bankinternalid = @lv_bankinternalid INTO @DATA(ls_bank).
 
           CALL TRANSFORMATION ytr_pym_printout
             SOURCE
@@ -106,7 +106,9 @@
               print_date    = lv_print_date
               total_amount  = lv_total_amount
               company_iban  = lv_companyiban
-              bank_branch   = lv_bankbranch
+              bank_branch   = ls_bank-bankbranch
+              bank_name     = ls_bank-bankname
+              city_name     = ls_bank-shortcityname
             RESULT XML DATA(lv_xml).
 
           DATA(lo_reader) = cl_fp_form_reader=>create_form_reader( 'YPYM_PRINTOUT' ).
