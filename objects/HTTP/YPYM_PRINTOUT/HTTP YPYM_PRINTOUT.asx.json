@@ -30,6 +30,18 @@
   ]
  },
  {
+  "table":"UCONHTTPSERVHAND",
+  "data":
+  [
+   {
+    "ID":"YPYM_PRINTOUT",
+    "VERSION":"A",
+    "SERVICEORDER":1,
+    "SERVICEHANDLER":"YCL_PYM_PRINTOUT"
+   }
+  ]
+ },
+ {
   "table":"UCONHTTPSERVHEAD",
   "data":
   [
@@ -40,8 +52,8 @@
     "CREATEDON":"2026-11-30",
     "CREATEDAT":"11:19:42",
     "CHANGEDBY":"SAP_CUSTOMER",
-    "CHANGEDON":"2026-11-30",
-    "CHANGEDAT":"11:19:42",
+    "CHANGEDON":"2026-12-22",
+    "CHANGEDAT":"09:29:39",
     "CREATED_BY_OBJ_PGMID":"",
     "CREATED_BY_OBJ_TYPE":"",
     "CREATED_BY_OBJ_NAME":"",
@@ -53,6 +65,18 @@
     "ICFPARGUID":"",
     "ABAP_LANGUAGE_VERSION":"5",
     "XPRA_UPDATE":""
+   }
+  ]
+ },
+ {
+  "table":"UCONHTTPSERVTEXT",
+  "data":
+  [
+   {
+    "ID":"YPYM_PRINTOUT",
+    "VERSION":"A",
+    "LANG":"T",
+    "SHORTTEXT":"Talimat Çıktısı Servisi"
    }
   ]
  }
